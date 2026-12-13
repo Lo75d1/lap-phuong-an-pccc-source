@@ -1,0 +1,24 @@
+﻿Phan_loai,Hang_Model,Quoc_gia,Luu_luong_dinh_muc,Ap_suat_chuan,Cao_ap_HP,Tec_nuoc_L,Tec_bot_L,Do_cao_hut_m,Thoi_gian_moi_s,Nguon_tai_lieu
+Xe chua chay,"Hiep Hoa / Isuzu FVR (5,5 m3)",VN,3.785 l/p (HFP1000/KSP1000) hoac 4.000 l/p (CXND1000),"10,3 bar / 10 bar",-,5.000,500,-,-,C_hiephoa_catalog.pdf tr.4
+Xe chua chay,"Hiep Hoa / Isuzu FVR (4,4 m3)",VN,3.785 l/p (HFP1000/KSP1000) hoac 4.000 l/p (CXND1000),"10,3 bar / 10 bar",-,4.000,400,-,-,C_hiephoa_catalog.pdf tr.4
+Xe chua chay,Hiep Hoa / Isuzu FRR,VN,2.839 l/p (HFP750/KSP750) hoac 3.000 l/p (CXND750),"10,3 bar / 10 bar",-,3.800,400,-,-,C_hiephoa_catalog.pdf tr.4
+Xe chua chay,Hiep Hoa / Isuzu NQR,VN,2.839 l/p (HFP750/KSP750) hoac 3.000 l/p (CXND750),"10,3 bar / 10 bar",-,2.200,300,-,-,C_hiephoa_catalog.pdf tr.4
+Xe chua chay,Hiep Hoa CAFS 4x2,VN,2.800 l/p,10 bar,CAFS >=120 CFM (4-10 bar),3.000,400,-,<= 30,hiephoa.com.vn (CAFS)
+Xe chua chay,"Hiep Hoa Can vuon 16,5m (Isuzu 6x4)",VN,3.785 l/p,"10,3 bar",-,6.000,1.500,-,-,hiephoa.com.vn (Can vuon)
+Xe chua chay,"Hino FG8JJ7A-A (5,5 m3)",VN/JP,4.000 l/p (Ebara 125x100 FSJA),10 bar,-,5.000,500,-,-,mh333.vn (Hino FG8JJ7A)
+Xe chua chay,Hino FM8JN7A-R (12 m3),VN/JP,3.785 l/p (Darley KSP-1000),"10,3 bar",-,12.000 (opt 10.000),1.000,8,20-28,thegioixechuyendung.vn
+Xe chua chay,Isuzu FVR34LE5/DKV-CBN6000L,VN/JP,Bom nhap khau JP/EU,-,-,5.000,1.000,-,-,mh333.vn (Isuzu FVR)
+Xe chua chay,Isuzu NQR75/HHF-FT.25W,VN/JP,3.000 l/p (Waterous CXND 750),10 bar,-,2.200,300,-,-,mihaco.vn (Isuzu NQR)
+Xe chua chay,Hyundai HD260 (10 m3 Hiep Hoa),VN/KR,4.731 l/p (Darley PSP1250),"10,3 bar",-,9.000,1.000,-,-,xechuyendunghiephoa.com
+Xe chua chay,"Ural AC-6,0-40 (5557-1112-60E5)",RU,40 l/s = 2.400 l/p (NCPN-40/100),100 m (~10 bar),-,6.000,Co (trong tec),"7,5 (thu moi)","30 (tu 7,5m)","uzst.ru (AC-6,0-40)"
+Xe chua chay,"Kamaz AC-3,0-40-2-4308",RU,40 l/s = 2.400 l/p (NCPK-40/100-4/400),100 m (~10 bar),2 l/s @ 440 m,>= 3.000,>= 180,">= 8,0","<= 30 (tu 7,5m)","fireman.club (AC-3,0-40)"
+Bom gan xe,Rosenbauer NH25 / NH35 / NH45 / NH55,AT,2.500 / 3.500 / 4.500 / 5.500 l/min,10 bar,400 l/min @ 40 bar,-,-,3 (thu moi NH55),"3 (NH55, 3m)",C_rosenbauer_apex.pdf & oger.pdf
+Bom gan xe,Godiva Prima P1 / P2 (2010-6010),GB,2.000 / 3.000 / 4.000 / 6.000 l/min,10 bar (EN 1028),250 l/min @ 40 bar (P2),-,-,-,"Auto <0,75 bar",C_godiva_p1p2_manual.pdf
+Bom gan xe,Darley KSP / LSP 500-750-1000,US,1.893 / 2.839 / 3.785 l/min,"10,3 bar (150 psi)",LSPH/KSPAH opt,-,-,-,-,C_darley_master_catalog.pdf
+Bom gan xe,Darley PSP 1000-1250-1500,US,3.785 / 4.731 / 5.678 l/min,"10,3 bar (150 psi)",-,-,-,-,-,C_darley_master_catalog.pdf
+Bom gan xe,Darley PSM 1000 / 2000,US,3.785 / 7.570 l/min,"10,3 bar (150 psi)",-,-,-,-,-,C_darley_psm.pdf
+Bom gan xe,Hale Qmax 100-225,US,3.785 - 8.515 l/min,"10,3 bar (150 psi)",-,-,-,-,-,C_hale_qmax_brochure.pdf
+Bom gan xe,Hale RSD / DSD / Qtwo,US,5.678 (RSD/DSD) / 7.570 (Qtwo) l/min,"10,3 bar (150 psi)",-,-,-,-,-,C_hale_full_catalog.pdf
+Bom gan xe,Morita ME-5 / MD260A,JP,2.850 (ME-5) / 4.000 (MD260A) l/min,10 bar (hut 3m),-,-,-,3 (thu tai),<= 29 (MPDV-90),C_morita_me5.pdf
+Bom di dong,Shibaura P572S-A / FK500-A / FF500-A,JP,"1.650 / 1.595 / 1.550 l/min (@0,5 MPa); 1.100 / 1.020 / 980 (@1,0 MPa)","0,5 & 1,0 MPa (1m)",-,-,-,9 (toi da),"2,1 - 2,2 (1m)",C_shibaura_p572.pdf tr.9
+Bom di dong,Shibaura FT500-A / FT450-A / FT300-A / TF516MH-AB,JP,"1.450 / 1.410 / 568 / 560 l/min (@0,5 MPa)","0,5 - 1,0 MPa (1m)",-,-,-,9 (toi da),"3,5 - 3,6 (1m)",C_shibaura_p572.pdf tr.8

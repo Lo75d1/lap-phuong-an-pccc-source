@@ -12,3 +12,4 @@ __pycache__/
 *.log
 app/kiem_xuat_pc08.csv
 tools/dong_goi_exe_report.json
+du-lieu/ket-qua/

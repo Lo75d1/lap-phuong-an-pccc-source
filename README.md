@@ -36,3 +36,8 @@ python app/kiem_lien_ket.py
 ```
 
 Bài kiểm thử trình duyệt cần Python Playwright và Microsoft Edge.
+
+## Dữ liệu và hướng dẫn cho AI
+
+- [Mục lục dữ liệu, tài liệu nguồn và cách chạy lại đối chiếu](du-lieu/README.md)
+- [Hướng dẫn cho AI làm việc với mã nguồn](AGENTS.md)
