@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Triển khai chữa cháy · Demo</title>
+  <link rel="stylesheet" href="lib/leaflet.css">
+  <style>
+    :root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; color: #ecf3f1; background: #111b1e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { min-height: 100dvh; display: grid; grid-template-columns: minmax(292px, 352px) 1fr; }
+    aside { padding: clamp(22px, 3vmin, 36px); border-right: 1px solid #314044; }
+    h1 { font-size: clamp(1.65rem, 4vmin, 2.3rem); line-height: 1.12; letter-spacing: -.035em; margin: 0 0 12px; }
+    p { margin: 0; }
+    .mo-ta, .thang, .chi-so dt, .goi-y { color: #a6b9b7; }
+    .dieu-khien { margin: 28px 0 0; padding: 16px; border: 1px solid #3c5051; border-radius: 12px; background: #17272a; }
+    .thoi-gian { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    output { color: #a7f3d6; font: 750 1.4rem/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+    input[type="range"] { display: block; width: 100%; margin: 15px 0 2px; accent-color: #72e4ba; }
+    .thang { display: flex; justify-content: space-between; font-size: .79rem; }
+    button { width: 100%; margin-top: 12px; padding: 9px 12px; border: 0; border-radius: 7px; font: inherit;
+      font-weight: 750; color: #0b2523; background: #92edcc; cursor: pointer; }
+    button:hover { background: #b0f7de; }
+    :focus-visible { outline: 2px solid #ebfff9; outline-offset: 3px; }
+    .chi-so { display: grid; grid-template-columns: 1fr 1fr; margin: 22px 0; gap: 10px; }
+    .chi-so div { padding: 8px 10px; border-left: 2px solid #466b64; }
+    .chi-so dt { font-size: .79rem; }
+    .chi-so dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .chua { color: #ffae84; }
+    .xong { color: #a7f3d6; }
+    .chu-giai { border-top: 1px solid #314044; padding-top: 14px; }
+    h2 { font-size: .88rem; margin: 0 0 9px; }
+    ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+    li { display: flex; align-items: center; gap: 8px; font-size: .82rem; }
+    .mau { width: 10px; height: 10px; border-radius: 50%; background: var(--mau); flex: 0 0 auto; }
+    .goi-y { margin-top: 15px; min-height: 1.5em; font-size: .79rem; }
+    #map { min-height: 480px; background: #243631; }
+    #map .leaflet-control-attribution { color: #d7e4df; background: #142522e8; }
+    #map .leaflet-control-attribution a { color: #acead5; }
+    @media (max-width: 700px) {
+      main { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid #314044; }
+      #map { height: 64dvh; min-height: 350px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <aside aria-label="Điều khiển mô phỏng">
+      <h1>Triển khai chữa cháy</h1>
+      <p class="mo-ta">Vị trí, thời điểm và số liệu trong demo đều là <strong>số giả</strong>.</p>
+      <section class="dieu-khien" aria-label="Tiến trình cảnh">
+        <div class="thoi-gian"><label for="phut">Phút mô phỏng</label><output id="gio" for="phut" aria-live="off">0,0</output></div>
+        <input id="phut" type="range" min="0" max="20" step="0.1" value="0">
+        <div class="thang" aria-hidden="true"><span>0 phút</span><span>20 phút</span></div>
+        <button id="chay" type="button">▶ Phát</button>
+      </section>
+      <dl class="chi-so">
+        <div><dt>Xe hiện trên bản đồ</dt><dd id="xe-so">0 / 3</dd></div>
+        <div><dt>Lăng đang phun</dt><dd id="lang-so">0 / 3</dd></div>
+        <div><dt>Vùng cháy</dt><dd id="trang-thai" class="chua">Chưa khống chế</dd></div>
+      </dl>
+      <section class="chu-giai" aria-label="Chú giải">
+        <h2>Vai trò chiến sĩ</h2>
+        <ul>
+          <li><span class="mau" style="--mau:#facc15;border:1px solid #dc263b"></span>Chỉ huy</li>
+          <li><span class="mau" style="--mau:#94a3b8"></span>Lái xe</li>
+          <li><span class="mau" style="--mau:#fb923c"></span>Số 1–4</li>
+          <li><span class="mau" style="--mau:#c084fc"></span>Trinh sát</li>
+        </ul>
+      </section>
+      <p id="goi-y" class="goi-y" aria-live="polite">Bấm vào xe, vòi hoặc chiến sĩ để thử sự kiện chọn.</p>
+    </aside>
+    <div id="map" role="region" aria-label="Bản đồ mô phỏng triển khai chữa cháy"></div>
+  </main>
+  <script src="lib/leaflet.js"></script>
+  <script src="trien_khai.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      const xem = id => document.getElementById(id);
+      const map = L.map('map', { maxZoom: 22 });
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxNativeZoom: 18, maxZoom: 22, attribution: 'Ảnh vệ tinh &copy; Esri, Maxar, Earthstar Geographics'
+      }).addTo(map);
+      const ve = TrienKhai.tao(map, { zIndex: 450 });
+      const moc = [10.77928, 106.70742];
+      const metMoiDo = 6371000 * Math.PI / 180;
+      const diem = ([dong, bac]) => [moc[0] + bac / metMoiDo, moc[1] + dong / (metMoiDo * Math.cos(moc[0] * Math.PI / 180))];
+      const tamLua = diem([24, 3]);
+      const kep = n => Math.max(0, Math.min(1, n));
+      const noi = (a, b, p) => a.map((v, i) => v + (b[i] - v) * p);
+      const goc = (a, b) => (Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI + 360) % 360;
+      const day = [
+        { id: 1, ten: 'Xe téc mẫu', dai: 6.36, rong: 2, duong: [[-65, -29], [-47, -10], [-30, -10]],
+          tuyen: [[-30, -10], [-18, -10], [-7, -4], [6, -3]], gioiHan: [1, 4.2, 8.0, 8.8, 10.0, 17.5],
+          voi: 'A66', nhanh: 2, R: 20.5, vai: ['chi_huy', 'lai_xe', 'so_1', 'so_2'] },
+        { id: 2, ten: 'Xe bơm mẫu', dai: 7.3, rong: 2.4, duong: [[-41, 36], [-31, 24], [-17, 22]],
+          tuyen: [[-17, 22], [-8, 20], [4, 20], [15, 15]], gioiHan: [3, 6.5, 9.4, 9.4, 9.4, 16.4],
+          voi: 'B51', nhanh: 0, R: 17, vai: ['lai_xe', 'so_1', 'so_3'] },
+        { id: 3, ten: 'Xe tiếp nước mẫu', dai: 8.1, rong: 2.5, duong: [[4, -41], [15, -30], [16, -23]],
+          tuyen: [[16, -23], [16, -19], [18, -15], [23, -12]], gioiHan: [6, 9.2, 12.3, 12.3, 13.4, 18.5],
+          voi: 'A77', nhanh: 0, R: 18, vai: ['lai_xe', 'so_4', 'trinh_sat'] }
+      ];
+
+      function docTuyen(tuyen, p, cach) {
+        const dai = tuyen.slice(1).map((b, i) => Math.hypot(b[0] - tuyen[i][0], b[1] - tuyen[i][1]));
+        let con = p * dai.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < dai.length; i++) {
+          const a = tuyen[i];
+          const b = tuyen[i + 1];
+          if (con <= dai[i] || i === dai.length - 1) {
+            const [x, y] = noi(a, b, kep(con / dai[i]));
+            return [x - (b[1] - a[1]) * cach / dai[i], y + (b[0] - a[0]) * cach / dai[i]];
+          }
+          con -= dai[i];
+        }
+      }
+
+      function nhanVat(d, t, p, x, chiSo) {
+        const vai = d.vai[chiSo];
+        const lai = vai === 'lai_xe';
+        const dangRai = t < d.gioiHan[2];
+        const dangPhun = t >= d.gioiHan[3] && t < d.gioiHan[5];
+        const v = lai ? [x[0] - 1.8, x[1] - 1.9] : docTuyen(d.tuyen, kep(p - .065 * (chiSo + 1)), 2.3 + chiSo * 1.55);
+        const dangLam = lai ? (t < d.gioiHan[1] ? 'lái xe' : 'trực xe') :
+          dangRai ? 'rải vòi' : dangPhun ? 'giữ tuyến' : 'đứng chờ';
+        return { id: 100 * d.id + chiSo + 1, xe: d.id, so: chiSo + 1, vai, vi_tri: diem(v), dang_lam: dangLam,
+          sang: false, mo: false };
+      }
+
+      function taoCanh(t) {
+        const canh = { t, lua: { tam: tamLua, L: 7 + Math.min(t, 14.5) * .15, goc: 360, huong: 0, khong_che: t >= 14.5 },
+          xe: [], tuyen: [], nguoi: [] };
+        day.forEach(d => {
+          const [xuat, den, raiXong, phun, toi, dung] = d.gioiHan;
+          const tien = kep((t - xuat) / (den - xuat)) * (d.duong.length - 1);
+          const i = Math.min(d.duong.length - 2, Math.floor(tien));
+          const x = noi(d.duong[i], d.duong[i + 1], tien - i);
+          const p = kep((t - den) / (raiXong - den));
+          const duong = d.tuyen.map(diem);
+          const dai_m = duong.slice(1).reduce((tong, b, i) => tong + map.distance(duong[i], b), 0);
+          const dangPhun = t >= phun && t < dung;
+          canh.xe.push({ id: d.id, so: d.id, ten: d.ten, dai_m: d.dai, rong_m: d.rong, vi_tri: diem(x),
+            huong: goc(d.duong[i], d.duong[i + 1]), hien: t >= xuat, dang_chay: t >= xuat && t < den,
+            het_nuoc: d.id === 2 && t >= dung, sang: false, mo: false });
+          canh.tuyen.push({ id: 10 * d.id, xe: d.id, diem: duong, da_rai_m: p * dai_m, dai_m,
+            loai_voi: d.voi, nhanh: d.nhanh, nhanh_hien: Boolean(d.nhanh && t >= raiXong + .4),
+            dau: duong.at(-1), R: d.R * (t < toi ? .28 : 1), phun: dangPhun, toi: dangPhun && t >= toi, sang: false, mo: false });
+          if (t >= xuat) {
+            for (let j = 0; j < d.vai.length; j++) {
+              if (t >= den || d.vai[j] === 'lai_xe') canh.nguoi.push(nhanVat(d, t, p, x, j));
+            }
+          }
+        });
+        return canh;
+      }
+
+      const thanh = xem('phut');
+      const nut = xem('chay');
+      const dinhDang = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      const tenLoai = { xe: 'Xe', tuyen: 'Tuyến vòi', nguoi: 'Chiến sĩ' };
+      let hen = null;
+      let chon;
+
+      function capNhat() {
+        const t = Number(thanh.value);
+        const canh = taoCanh(t);
+        const d = chon && canh[chon.loai].find(item => item.id === chon.id);
+        if (d) d.sang = true;
+        ve.ve(canh);
+        xem('gio').value = dinhDang.format(t);
+        xem('xe-so').textContent = `${canh.xe.filter(x => x.hien).length} / ${day.length}`;
+        xem('lang-so').textContent = `${canh.tuyen.filter(x => x.phun).length} / ${day.length}`;
+        const trangThai = xem('trang-thai');
+        trangThai.textContent = canh.lua.khong_che ? 'Đã khống chế' : 'Chưa khống chế';
+        trangThai.className = canh.lua.khong_che ? 'xong' : 'chua';
+      }
+
+      function dung() {
+        clearInterval(hen);
+        hen = null;
+        nut.textContent = '▶ Phát';
+      }
+
+      function phat() {
+        if (hen !== null) return dung();
+        if (Number(thanh.value) >= 20) thanh.value = 0;
+        capNhat();
+        nut.textContent = 'Ⅱ Tạm dừng';
+        hen = setInterval(() => {
+          thanh.stepUp();
+          capNhat();
+          if (Number(thanh.value) >= 20) dung();
+        }, 100);
+      }
+
+      thanh.addEventListener('input', capNhat);
+      nut.addEventListener('click', phat);
+      ve.on('chon', suKien => {
+        chon = suKien;
+        xem('goi-y').textContent = `${tenLoai[chon.loai]} ${chon.id} · Đã chọn`;
+        capNhat();
+      });
+      ve.on('menu', ({ loai, id, x, y }) => {
+        xem('goi-y').textContent = `${tenLoai[loai]} ${id} · Chuột phải tại ${x}, ${y}`;
+      });
+
+      map.fitBounds([diem([-72, -49]), diem([43, 43])], { padding: [20, 20], maxZoom: 21 });
+      capNhat();
+    })();
+  </script>
+</body>
+</html>

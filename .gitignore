@@ -1,0 +1,14 @@
+node_modules/
+dist-exe/
+src-tauri/target/
+src-tauri/gen/
+__pycache__/
+.serena/
+.env
+.env.*
+!.env.example
+*.exe
+*.msi
+*.log
+app/kiem_xuat_pc08.csv
+tools/dong_goi_exe_report.json

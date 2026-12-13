@@ -1,0 +1,3 @@
+Hình OpenMoji (https://openmoji.org), giấy phép CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0/
+Tải 04/12/2026 từ https://github.com/hfg-gmuend/openmoji (thư mục color/svg). Tên file = mã Unicode.
+Các ô ghép vào hinh/o2d/ (cắt lại viewBox) do tools/ghep_openmoji.py tạo, cũng theo CC BY-SA 4.0.

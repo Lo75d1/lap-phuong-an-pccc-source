@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' http://127.0.0.1:* http://localhost:* https:; frame-src 'self' blob:; media-src 'self' blob: data:; worker-src 'self' blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="icon" type="image/png" href="hinh/ui/logo_app.png?v=0427cl44">
+<script src="app_giao_dien.js?v=0427cl44"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lập phương án chữa cháy</title>
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="app.css?v=0427cl44">
+<link rel="stylesheet" href="app_hieu_ung.css?v=0427cl44">
+</head>
+<body>
+<div id="man-cho" data-bia="3" role="status" aria-label="Đang mở bản đồ">
+  <style>
+    #man-cho{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#e5ece9;pointer-events:none;transition:opacity .18s ease}
+    #man-cho.tat{opacity:0}
+    #mc-the{position:relative;width:min(720px,94vw,154vh);aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#10241f;box-shadow:0 18px 60px #10241f40}
+    #mc-bia{display:block;width:100%;height:100%;object-fit:cover}
+    #mc-logo{position:absolute;top:5%;left:5.5%;width:7%;max-width:51px;aspect-ratio:1;filter:drop-shadow(0 4px 10px #03281e66)}
+    #mc-tai{position:absolute;right:4%;bottom:6%;display:flex;align-items:center;gap:8px;background:#0e2521;color:#fff;padding:8px 11px;border-radius:30px;font:600 clamp(9px,1.5vw,13px)/1.2 "Segoe UI",sans-serif}
+    #mc-quay{width:15px;height:15px;box-sizing:border-box;border:2px solid #9decc059;border-top-color:#a4f4c6;border-radius:50%;animation:mc-quay .7s linear infinite}
+    #man-cho[data-bia="3"]{background:#e7edf7}
+    #man-cho[data-bia="3"] #mc-the{--mc-truc-trai:27.47%;container-type:inline-size;background:#091d43;box-shadow:0 18px 60px #081b4340}
+    #mc-huy-hieu{position:absolute;top:8%;width:9%;max-width:64px;height:auto}
+    #mc-huy-hieu,#mc-noi-dung{display:none}
+    #man-cho[data-bia="3"] #mc-logo{display:none}
+    #man-cho[data-bia="3"] :is(#mc-huy-hieu,#mc-noi-dung){display:block}
+    #man-cho[data-bia="3"] :is(#mc-huy-hieu,#mc-noi-dung,#mc-tai){left:var(--mc-truc-trai);transform:translateX(-50%)}
+    #mc-noi-dung{position:absolute;top:35.93%;width:48.96%;text-align:center;color:#f7dda0;font:1.98cqw/1.15 "Times New Roman",serif;text-shadow:0 1px 4px #051630}
+    #mc-noi-dung p{margin:0}
+    #mc-ten-nganh{font-weight:bold;letter-spacing:.1em}
+    #mc-noi-dung h1{margin:1.55cqw 0 1.6cqw;color:#f8d366;font-size:4.8cqw;font-weight:bold;line-height:1.04}
+    #man-cho[data-bia="3"] #mc-tai{right:auto;bottom:10%;white-space:nowrap;background:#132e58;color:#f7dda0;font-family:"Times New Roman",serif}
+    #man-cho[data-bia="3"] #mc-quay{border-color:#f7dda050;border-top-color:#f8d366}
+    #mc-nhan-dv{position:fixed;left:12px;right:12px;bottom:14px;margin:0;text-align:center;font:600 clamp(11px,1.2vw,13px)/1.35 "Segoe UI",sans-serif;color:#1e3a5f;letter-spacing:.2px;opacity:.88}
+    html[data-giao-dien="toi"] #man-cho,html[data-giao-dien="toi"] #man-cho[data-bia="3"]{background:#0b1120}
+    html[data-giao-dien="toi"] #mc-nhan-dv{color:#cbd5e1}
+    @keyframes mc-quay{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#mc-quay{animation:none}#man-cho{transition:none}}
+  </style>
+  <div id="mc-the">
+    <img id="mc-bia" src="hinh/man_cho/bia_03_doi_hinh.webp?v=0427cl44" alt="" fetchpriority="high">
+    <img id="mc-logo" src="hinh/ui/logo_app.png?v=0427cl44" alt="">
+    <img id="mc-huy-hieu" src="hinh/man_cho/huy_hieu_pccc.png?v=0427cl44" alt="">
+    <div id="mc-noi-dung">
+      <p id="mc-ten-nganh">PCCC &amp; CNCH</p>
+      <h1>Lập phương án<br>chữa cháy &amp; CNCH</h1>
+      <p>Mô phỏng diễn tập trên bản đồ</p>
+    </div>
+    <div id="mc-tai"><span id="mc-quay" aria-hidden="true"></span><span>Đang mở bản đồ</span></div>
+  </div>
+  <p id="mc-nhan-dv"></p>
+  <script src="nhan_don_vi.js?v=0427cl44"></script>
+  <script src="app_man_cho.js?v=0427cl44"></script>
+</div>
+<main id="canh" class="pc-shell">
+
+  <!-- 0426z: Thanh tiêu đề trên CHỈ hiện khi chạy trong app đóng gói Tauri (.exe); trên trình duyệt ẩn hoàn toàn -->
+  <header id="thanh-tren" aria-label="Thanh tiêu đề ứng dụng" hidden>
+    <div class="tt-trai" data-tauri-drag-region>
+      <img class="tt-logo" src="hinh/ui/logo_app.png?v=0427cl44" alt="" data-tauri-drag-region>
+      <span class="tt-ten" data-tauri-drag-region>Lập phương án PCCC</span>
+      <span id="tt-ten-pa" class="tt-ten-pa" data-tauri-drag-region></span>
+    </div>
+    <div class="tt-keo" data-tauri-drag-region></div>
+    <div class="tt-phai">
+      <div id="win-controls" class="win-controls" hidden>
+        <span class="tt-vach"></span>
+        <button id="win-min" type="button" class="win-btn" title="Thu nhỏ" aria-label="Thu nhỏ"><svg viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.3"/></svg></button>
+        <button id="win-max" type="button" class="win-btn" title="Phóng to / Khôi phục" aria-label="Phóng to"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+        <button id="win-close" type="button" class="win-btn win-close" title="Đóng ứng dụng" aria-label="Đóng"><svg viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.3"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.3"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <script src="app_thanh_tren_som.js?v=0427cl44"></script>
+
+  <!-- Hàng giữa dính mép: Activity Bar | Panel trái | Bản đồ giữa | Inspector phải | Action Bar lớp -->
+  <div id="than-pc">
+    <nav id="cot" aria-label="Các bước">
+      <img class="logo-san-pham" src="hinh/ui/logo_app.png?v=0427cl44" alt="Lập phương án chữa cháy và CNCH">
+      <div class="tep">
+        <button id="nut-tep" aria-label="Tệp phương án và giới thiệu" title="Phương án: tên, tìm địa chỉ, sửa vùng, lưu, mở, làm mới · Giới thiệu"><img class="tep-pc07" src="hinh/ui/logo_app.png?v=0427cl44" alt=""><span>Tệp</span></button>
+        <div id="menu-tep" hidden>
+          <div class="tep-dau"><div><b>Lập phương án PCCC</b><input id="o-ten-pa" placeholder="Tên phương án…" autocomplete="off"><small id="tu-luu-luc">Tự lưu trên máy</small></div></div>
+          <input id="o-tim" placeholder="Tìm địa chỉ… (gõ để gợi ý)" autocomplete="off">
+          <div id="o-tim-goi-y" class="ds-goi-y ds-goi-y-tep" hidden></div>
+          <button id="nut-gioi-thieu" type="button">ⓘ Giới thiệu</button>
+          <button id="nut-cong-dong" type="button">👥 Cộng đồng (QR Zalo)</button>
+          <button id="nut-sua-vung">✂ Sửa vùng bản đồ…</button>
+          <button id="nut-luu">Lưu phương án (.json)</button>
+          <label class="nut">Mở phương án<input id="o-mo" type="file" accept=".json" hidden></label>
+          <hr class="ngan-nguy-hiem">
+          <button id="nut-moi" class="nut-nguy-hiem">Làm phương án mới</button>
+          <small class="nguon-hinh">Một số hình minh họa: <a href="https://openmoji.org" target="_blank" rel="noopener">OpenMoji</a> (CC BY-SA 4.0)</small>
+        </div>
+      </div>
+      <div id="buoc">
+        <button data-buoc="2" data-muc="ha_tang" title="Hạ tầng: vẽ đường đi, tường rào, cổng vào, mặt nước, dải ngăn cháy"><img class="ui-ic" src="hinh/ui/ha_tang.svg?v=0427cl44" alt=""><span>Hạ tầng</span></button>
+        <button data-buoc="2" data-muc="ht" title="Hiện trường: đám cháy, nạn nhân, cổng, rào, vật cản, trụ nước"><img class="ui-ic" src="hinh/ui/hien_truong.svg" alt=""><span>Hiện trường</span></button>
+        <button data-buoc="2" data-muc="cs" title="Lực lượng cơ sở: PCCC cơ sở, họng vách tường, bình tại chỗ, dụng cụ, kho"><img class="ui-ic" src="hinh/ui/ll_co_so.svg" alt=""><span>LL cơ sở</span></button>
+        <button data-buoc="3" title="Lực lượng chiến đấu: xe, xuồng, phối hợp, thiết bị, giao việc"><img class="ui-ic" src="hinh/ui/ll_chien_dau.svg" alt=""><span>LL chiến đấu</span></button>
+      </div>
+      <span class="cot-vach"></span>
+      <nav id="menu-cc" aria-label="Thanh công cụ"></nav>
+      <div class="cot-gian"></div>
+      <button id="nut-tro-ly-ai" type="button" title="Trợ lý PCCC &amp; Cổng kết nối AI tương tác">
+        <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3h-1l-4 4-4-4H7a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"/><circle cx="9.5" cy="12" r="1"/><circle cx="14.5" cy="12" r="1"/></svg>
+        <span>Trợ lý</span>
+      </button>
+      <button id="nut-huong-dan" type="button" title="Hướng dẫn sử dụng, Demo 3 tình huống &amp; Kho tài liệu tra cứu">
+        <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>H.dẫn</span>
+      </button>
+      <button id="nut-giao-dien" type="button" title="Chuyển chế độ Sáng / Tối">
+        <svg class="ui-ic gd-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span>Tối</span>
+      </button>
+      <button id="nut-cai-dat" type="button" title="Cài đặt thông số chi tiết (triển khai, xe, thủy lực, mô phỏng)">
+        <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Cài đặt</span>
+      </button>
+      <div id="dau-tom-tat" hidden></div>
+    </nav>
+    <aside id="ben"></aside>
+    <div id="vung-map">
+      <div id="ban-do"></div>
+      <div id="bay" hidden></div>
+      <div id="hoi" hidden></div>
+      <div id="nhac"></div>
+      <div id="cot-phai">
+        <button id="nut-bat-dau" title="Chạy xem diễn tập"><img class="ui-ic" src="hinh/ui/bat_dau.svg" alt=""><span>Bắt đầu</span></button>
+        <button id="nut-thoat-xem" title="Thoát chế độ xem (Esc)"><img class="ui-ic" src="hinh/ui/thoat.svg" alt=""><span>Thoát</span></button>
+        <div class="xuat-wrap">
+          <button id="nut-xuat-chung" type="button" title="Xuất sơ đồ bố trí lực lượng, phương tiện chữa cháy, CNCH hoặc Video diễn tập">
+            <svg class="ui-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Xuất</span>
+          </button>
+          <div id="menu-xuat-chung" hidden>
+            <button id="nut-xuat-pc08" type="button">
+              <img class="xuat-ic-menu" src="hinh/ui/so_do_xuat.svg" alt="">
+              <span class="xuat-mo-ta"><b>Xuất sơ đồ bố trí lực lượng, phương tiện</b>
+              <small>Chữa cháy, cứu nạn, cứu hộ · theo NĐ 105/2025 · PDF / PNG / In</small></span>
+            </button>
+            <button id="nut-xuat-video" type="button">
+              <img class="xuat-ic-menu" src="hinh/ui/video_xuat.svg" alt="">
+              <span class="xuat-mo-ta"><b>Xuất video diễn tập</b>
+              <small>MP4 / WebM · tự lia góc quay</small></span>
+            </button>
+          </div>
+        </div>
+        <div id="lop" aria-label="Lớp hiển thị"></div>
+      </div>
+      <div id="cum-map-nav" aria-label="Điều khiển bản đồ kiểu Google Maps">
+        <button id="nut-ve-giua" type="button" title="Về giữa / căn zoom vừa màn hình">
+          <img class="ui-ic" src="hinh/ui/ve_giua.svg" alt="">
+        </button>
+        <div class="gg-zoom-nhom">
+          <button id="nut-zoom-cong" type="button" title="Phóng to" aria-label="Phóng to"><img class="ui-ic" src="hinh/ui/phong_to.svg" alt=""></button>
+          <button id="nut-zoom-tru" type="button" title="Thu nhỏ" aria-label="Thu nhỏ"><img class="ui-ic" src="hinh/ui/thu_nho.svg" alt=""></button>
+        </div>
+      </div>
+    </div>
+    <section id="the" hidden></section>
+  </div>
+
+  <!-- Dải đáy dính mép (Timeline bước 4 / chế độ xem) -->
+  <div id="duoi">
+    <div id="khung-capcut" hidden></div>
+    <div id="khung-bd" hidden><canvas id="bieu-do" height="70"></canvas><div id="chu-thich"><span class="c-can">nước cần</span><span class="c-phun">nước phun vào lửa</span></div></div>
+    <div class="hang">
+      <button id="nut-ve-0" title="Về phút 0"><img class="ui-ic" src="hinh/ui/ve_dau.svg" alt=""></button><button id="nut-chay" title="Chạy / dừng (phím cách)"><img class="ui-ic" src="hinh/ui/phat.svg" alt=""></button>
+      <select id="chon-toc-do" title="Tốc độ chạy mô phỏng"><option value="1">1× (giây thật)</option><option value="3" selected>3× (vừa mắt)</option><option value="10">10× (nhanh gọn)</option><option value="20">20× (nhanh)</option><option value="30">30× (tua nhanh)</option></select>
+      <b id="nhan-t">00:00</b>
+      <input id="o-t" type="range" min="0" max="60" step="0.01" value="0" aria-label="Thời gian">
+      <select id="chon-dung" hidden title="Điểm dừng mô phỏng"><option value="het" selected>Chạy hết diễn biến</option><option value="60">Tới 60:00</option></select>
+      <span id="moc"></span>
+      <div class="pb-actions" aria-label="Tùy chọn hiển thị mô phỏng">
+        <button id="nut-che-do-chay" class="pb-icon-btn" type="button" title="Chế độ chạy: Chạy hết diễn biến" aria-haspopup="true" aria-expanded="false">
+          <img class="ui-ic" src="hinh/ui/che_do_het.svg" alt="">
+        </button>
+        <div id="menu-che-do-chay" class="pb-popover" hidden>
+          <button type="button" class="pb-pop-item dang" data-dung="het"><span>Chạy hết diễn biến</span><i>✓</i></button>
+          <button type="button" class="pb-pop-item" data-dung="60"><span>Chạy tới 60:00</span><i>✓</i></button>
+        </div>
+        <button id="nut-thoai" class="pb-icon-btn nut-thoai-pb dang" type="button" title="Bật / tắt cục thoại diễn biến ở Bước 4">
+          <b>Thoại</b>
+        </button>
+        <button id="nut-capcut" class="pb-icon-btn" type="button" title="Hiện / ẩn dải thời gian nhiều hàng">
+          <img class="ui-ic" src="hinh/ui/capcut.svg" alt="">
+        </button>
+        <button id="nut-an-nguoi" class="pb-icon-btn" type="button" title="Hiện / ẩn chiến sĩ trên bản đồ">
+          <img class="ui-ic" src="hinh/ui/an_nguoi.svg" alt="">
+        </button>
+        <button id="nut-bd" class="pb-icon-btn" type="button" title="Hiện / ẩn biểu đồ lưu lượng nước">
+          <img class="ui-ic" src="hinh/ui/bieu_do.svg" alt="">
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="menu" hidden></div>
+
+  <!-- Màn mở đầu cắt vùng 1 lần (Phương án A SUA-15, hộp thoại chuẩn Windows 11 8px) -->
+  <div id="man-mo-dau" hidden>
+    <div class="mmd-hop">
+      <div class="mmd-dau"><span>🗺 Khởi tạo phương án chữa cháy</span><button type="button" id="mmd-dong" title="Bỏ qua">✕</button></div>
+      <div class="mmd-than">
+        <p class="mmd-phu">Chọn vùng bản đồ <b>một lần ở đầu</b>. Về sau cần đổi vùng thì vào <b>Tệp → Sửa vùng bản đồ…</b></p>
+        <div class="mmd-tim-hang">
+          <input id="mmd-tim" placeholder="🔍 Gõ địa chỉ cơ sở cần lập phương án…" autocomplete="off">
+          <div id="mmd-goi-y" class="ds-goi-y" hidden></div>
+        </div>
+        <div class="mmd-luoi">
+          <button type="button" id="mmd-cat" class="mmd-the pri"><b>✂ Chọn vùng bản đồ mới</b><small>Khoanh khung ảnh vệ tinh khu vực cơ sở làm nền.</small></button>
+          <button type="button" id="mmd-mo" class="mmd-the"><b>📂 Mở phương án (.json)</b><small>Tiếp tục hồ sơ đã lưu, tự khóa đúng vùng cũ.</small></button>
+        </div>
+      </div>
+      <div class="mmd-chan">
+        <button type="button" id="mmd-bo-qua">Bỏ qua (dùng khung hiện tại)</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="app_bao_luu.js?v=0427cl44"></script>
+<script src="lib/leaflet.js"></script>
+<script src="du_lieu.js?v=0427cl44"></script>
+<script src="tinh_toan.js?v=0427cl44"></script>
+<script src="npc_tinh.js?v=0427cl44"></script>
+<script src="hinh_ve.js?v=0427cl44"></script>
+<script src="trien_khai.js?v=0427cl44"></script>
+<script src="duong_di.js?v=0427cl44"></script>
+<script src="ky_hieu.js?v=0427cl44"></script>
+<script src="app_ban_do_phu.js?v=0427cl44"></script>
+<script src="app_timeline.js?v=0427cl44"></script>
+<script src="app_nut_chon.js?v=0427cl44"></script>
+<script src="app_tim_kiem.js?v=0427cl44"></script>
+<script src="app_cuu_nan.js?v=0427cl44"></script>
+<script src="app_thiet_bi.js?v=0427cl44"></script>
+<script src="app_thiet_bi_le.js?v=0427cl44"></script>
+<script src="lib/pmtiles.js?v=0427cl44"></script>
+<script src="app_nha_pmtiles.js?v=0427cl44"></script>
+<script src="app_hinh_so_do.js?v=0427cl44"></script>
+<script src="app_xuat_pc08.js?v=0427cl44"></script>
+<script src="app_xuat_video.js?v=0427cl44"></script>
+<script src="app_thoai.js?v=0427cl44"></script>
+<script src="app_cai_dat.js?v=0427cl44"></script>
+<script src="app_huong_dan.js?v=0427cl44"></script>
+<script src="app_hd_chuot.js?v=0427cl44"></script>
+<script src="app_tro_ly_ai.js?v=0427cl44"></script>
+<script src="app_doi_dh.js?v=0427cl44"></script>
+<script src="app.js?v=0427cl44"></script>
+<script src="app_thanh_tren.js?v=0427cl44"></script>
+<script src="app_gioi_thieu.js?v=0427cl44"></script>
+<script src="app_cong_dong.js?v=0427cl44"></script>
+<script src="app_hieu_ung.js?v=0427cl44"></script>
+</body>
+</html>

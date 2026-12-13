@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Sơ đồ mạng nhện kiến trúc & soi logic — lap-phuong-an</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0b1120; color: #e2e8f0; overflow: hidden; height: 100vh; display: flex; }
+  #left { width: 340px; background: #0f172a; border-right: 1px solid #1e293b; display: flex; flex-direction: column; z-index: 10; }
+  #left header { padding: 14px 16px; border-bottom: 1px solid #1e293b; }
+  #left h1 { font-size: 15px; font-weight: 700; color: #f8fafc; margin-bottom: 4px; }
+  #left .sub { font-size: 12px; color: #94a3b8; }
+  .bar { padding: 10px 14px; border-bottom: 1px solid #1e293b; display: flex; flex-direction: column; gap: 8px; }
+  .bar input { width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 13px; outline: none; }
+  .bar input:focus { border-color: #38bdf8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 11px; padding: 4px 8px; border-radius: 999px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; cursor: pointer; }
+  .chip.on { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+  .chip.warn.on { background: #dc2626; border-color: #f87171; }
+  #detail { flex: 1; overflow-y: auto; padding: 14px 16px; font-size: 13px; line-height: 1.5; }
+  #detail h2 { font-size: 15px; color: #38bdf8; margin-bottom: 6px; }
+  #detail h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #94a3b8; margin: 12px 0 6px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 4px; margin-right: 4px; font-weight: 600; }
+  .b-core { background: #1d4ed8; color: #dbeafe; }
+  .b-ui { background: #7c3aed; color: #ede9fe; }
+  .b-sub { background: #0f766e; color: #ccfbf1; }
+  .b-state { background: #b45309; color: #fef3c7; }
+  .b-bug { background: #b91c1c; color: #fee2e2; }
+  .list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .list li { padding: 7px 9px; border-radius: 6px; background: #1e293b; border-left: 3px solid #334155; cursor: pointer; font-size: 12px; }
+  .list li:hover { background: #263449; }
+  .list li.bug-item { border-left-color: #ef4444; }
+  .list li b { color: #f8fafc; }
+  .list li small { display: block; color: #94a3b8; margin-top: 2px; }
+  #stage { flex: 1; position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  #hud { position: absolute; top: 12px; right: 14px; display: flex; gap: 6px; z-index: 5; }
+  #hud button { padding: 6px 10px; border-radius: 6px; border: 1px solid #334155; background: rgba(15,23,42,.88); color: #e2e8f0; font-size: 12px; cursor: pointer; }
+  #hud button:hover { background: #1e293b; border-color: #38bdf8; }
+  #legend { position: absolute; bottom: 12px; right: 14px; background: rgba(15,23,42,.88); border: 1px solid #1e293b; border-radius: 8px; padding: 8px 12px; font-size: 11px; display: flex; gap: 12px; color: #cbd5e1; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<aside id="left">
+  <header>
+    <h1>🕸 Sơ đồ mạng nhện logic</h1>
+    <div class="sub">Luồng giao việc và hiển thị · 0427cl43</div>
+  </header>
+  <div class="bar">
+    <input id="q" placeholder="🔍 Tìm module, hàm, state hoặc lỗi logic…" autocomplete="off">
+    <div class="chips" id="filters">
+      <button class="chip on" data-f="all">Tất cả</button>
+      <button class="chip" data-f="mod">13 Module</button>
+      <button class="chip" data-f="sub">Phân hệ app.js</button>
+      <button class="chip warn" data-f="bug">🔴 Còn lại (2)</button>
+    </div>
+  </div>
+  <div id="detail"></div>
+</aside>
+<main id="stage">
+  <div id="hud">
+    <button id="btn-fit">⌖ Vừa khung</button>
+    <button id="btn-sim">⏸ Dừng rung</button>
+    <button id="btn-reset">↺ Xếp lại</button>
+  </div>
+  <canvas id="cv"></canvas>
+  <div id="legend">
+    <span><i class="dot" style="background:#38bdf8"></i>Lõi tính toán</span>
+    <span><i class="dot" style="background:#a78bfa"></i>UI / Render</span>
+    <span><i class="dot" style="background:#2dd4bf"></i>Phân hệ app.js</span>
+    <span><i class="dot" style="background:#f59e0b"></i>Trạng thái S.*</span>
+    <span><i class="dot" style="background:#ef4444"></i>Điểm nghi vấn</span>
+  </div>
+</main>
+<script>
+const NODES = [
+  // Core modules
+  { id: "du_lieu", label: "du_lieu.js", group: "core", r: 18, lines: 1032, desc: "window.THONG_SO — thông số xe, vòi, lăng, cơ sở cháy, đội hình PCCC." },
+  { id: "duong_di", label: "duong_di.js", group: "core", r: 19, lines: 565, desc: "window.DuongDi — lưới đi bộ, lưới mặt nước, Lazy Theta*, né rào/nhà, tầm nhìn lửa." },
+  { id: "tinh_toan", label: "tinh_toan.js", group: "core", r: 23, lines: 966, desc: "window.TinhToan — thủy lực vòi/chạc ba, đồ thị OSM, moPhong, cháy vùng & dải ngăn cháy, cháy lan thuyền, cứu đuối." },
+  { id: "npc_tinh", label: "npc_tinh.js", group: "core", r: 22, lines: 1256, desc: "window.NpcTinh — keHoachKip URFU/D77, goiCanh Bước 4, raViecTheoGiao, xoaMonTrongTrangThai, kiemMoCoi." },
+  // UI / Render modules
+  { id: "hinh_ve", label: "hinh_ve.js", group: "ui", r: 16, lines: 428, desc: "window.HinhVe — danh mục DM kích thước xe/thiết bị, icon 2D & 3/4." },
+  { id: "ky_hieu", label: "ky_hieu.js", group: "ui", r: 15, lines: 105, desc: "window.KyHieu — 47 ký hiệu SVG & pattern Mẫu PC08 (NĐ 105/2025)." },
+  { id: "trien_khai", label: "trien_khai.js", group: "ui", r: 21, lines: 886, desc: "window.TrienKhai — engine vẽ Bước 4 (lửa, khói, tro tàn, vòi rải từng cuộn, tia nước, xe, người)." },
+  { id: "app_nha_pmtiles", label: "app_nha_pmtiles.js", group: "ui", r: 14, lines: 193, desc: "Đọc dấu chân nhà Open Buildings từ VIDA PMTiles." },
+  { id: "app_cuu_nan", label: "app_cuu_nan.js", group: "ui", r: 19, lines: 692, desc: "Lịch & vẽ cứu nạn trên cạn + dưới nước (bơi, ném phao, chèo xuồng, sào)." },
+  { id: "app_thiet_bi", label: "app_thiet_bi.js", group: "ui", r: 22, lines: 1907, desc: "Xe hỗ trợ, xe bồn, xe thang, xuồng & kíp xuồng, máy bơm nổi, bình CC, kho, PCCC cơ sở." },
+  { id: "app_thiet_bi_le", label: "Thiết bị lẻ & xe tiếp cận", group: "ui", r: 18, desc: "Từ S.viec_giao tính người đi lấy và vận hành thiết bị, đường xe tới mục tiêu, mũi tên và mốc tác nghiệp." },
+  { id: "app_timeline", label: "app_timeline.js", group: "ui", r: 17, lines: 549, desc: "Dải thời gian CapCut đa track, mốc vị trí tay, biểu đồ Q cần / Q phun." },
+  { id: "app_ban_do_phu", label: "app_ban_do_phu.js", group: "ui", r: 16, lines: 438, desc: "Cắt vùng bản đồ, làm nét ảnh vùng, popover 4 lớp, bản đồ con 1/5." },
+  // State hub
+  { id: "state_S", label: "State S.* (app.js)", group: "state", r: 28, lines: 9171, desc: "Trạng thái trung tâm: chay, chay_them, chay_vung, duong_bang, xe, tuyen, thiet_bi, cuu_nan, thuyen, viec_giao, localStorage." },
+  // app.js subsystems
+  { id: "sub_bayxe", label: "bayXe() & Định tuyến", group: "sub", r: 20, lines: 497, desc: "Định tuyến xe CC + xe hỗ trợ + xuồng kéo đến, giãn cổng, kiểm vật cản/khóa cổng, đẩy xe." },
+  { id: "sub_tinh", label: "tinhTatCa() & Thủy lực", group: "sub", r: 21, lines: 466, desc: "Tính tuyến vòi, cấp nước tiếp sức/bồn, cắt điện/gas, chạy T.moPhong -> KQ." },
+  { id: "sub_giao", label: "giaoViec & Đội hình", group: "sub", r: 20, lines: 692, desc: "giaoViecChoXe, tuGiaoViec, bayDoiHinh, tuChiaMuiChayVung, thaAuto." },
+  { id: "sub_ve", label: "ve() & Bước 4", group: "sub", r: 21, lines: 820, desc: "Vẽ bản đồ Bước 1–3, chạy pipeline Bước 4 (apNhieuLua, dayRaKhoiLua, TK.ve)." },
+  { id: "sub_pc08", label: "veSoDo() PC08", group: "sub", r: 17, lines: 220, desc: "Chế độ sơ đồ PC08 nét đen nền trắng, bảng chú giải, la bàn." },
+  { id: "sub_vung", label: "Cháy vùng & Dải ngăn", group: "sub", r: 18, lines: 310, desc: "Vẽ đa giác S.chay_vung, dải S.duong_bang (3 kiểu, mở dần B4), điểm chặn sống." },
+  { id: "sub_song", label: "Sông nước & Xuồng", group: "sub", r: 18, lines: 310, desc: "Mặt nước vẽ tay, thuyền neo cháy lan, xe kéo rơ-moóc, vòi phao nổi." },
+  // Logic Bugs / Warnings (9 fixed in 0422p -> group: 'fixed', 2 minor remaining)
+  { id: "bug1", label: "✅ L1: coChay chay_vung", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — app.js:2488 đã bổ sung v.loai_viec==='chay_vung' vào coChay." },
+  { id: "bug2", label: "✅ L2: tinhTatCa vung:", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — app.js:1836 đã parse tiền tố 'vung:ID' ánh xạ thẳng vào vungIdx." },
+  { id: "bug3", label: "✅ L3: Đổi chay <-> chay_vung", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — giaoViecChoXe dọn tuyến cũ khi đổi giữa đám điểm & cháy vùng." },
+  { id: "bug4", label: "✅ L4: xoaMon & kiemMoCoi vung:", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — npc_tinh.js dọn st.tuyen 'vung:ID' & kiemMoCoi nhận diện chay_vung/duong_bang." },
+  { id: "bug5", label: "✅ L5: bayXe & veBuoc chay_vung", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — bayXe dùng tâm S.chay_vung làm lua mặc định; veBuoc đánh dấu xong Bước 2." },
+  { id: "bug6", label: "✅ L6: PC08 veThuyen()", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — veSoDo() đã gọi veThuyen()." },
+  { id: "bug7", label: "✅ L7: PC08 dải ngăn mở dần", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — veSoDo() Bước 4 đồng bộ tiến độ mở dải ngăn cháy theo S.t." },
+  { id: "bug8", label: "L8: PC08 việc phụ PCCC CS", group: "bug", r: 12, desc: "Ghi chú nhẹ — app.js:3888 trên PC08, PCCC cơ sở mới nối nét tới bình/họng/trụ." },
+  { id: "bug9", label: "✅ L9: tuGiaoViec v.id", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — tuGiaoViec truyền đủ v.id vào xeLamDuocViec để giữ luật chuyên môn vật cản." },
+  { id: "bug10", label: "✅ L10: tKCK đúng trường", group: "fixed", r: 11, desc: "ĐÃ VÁ (0422p) — tomTatViecBuoc4 đọc đúng KQ.mp.tKCK thay vì tKC_dam." },
+  { id: "bug11", label: "L11: 4 hàm & code thừa", group: "bug", r: 11, desc: "Ghi chú dọn code — noiTru, bangVung, cayMenu, doiThuTu chưa dùng." },
+];
+
+const EDGES = [
+  ["state_S","sub_bayxe","S.xe/cong/rao"], ["state_S","sub_tinh","S.chay/tuyen"], ["state_S","sub_giao","S.viec_giao"],
+  ["state_S","sub_ve","S.*"], ["state_S","sub_pc08","S.lop.so_do"], ["state_S","sub_vung","S.chay_vung/duong_bang"],
+  ["state_S","sub_song","S.nuoc_tay/thuyen"], ["state_S","npc_tinh","xoaMon/kiemMoCoi"],
+  ["sub_bayxe","tinh_toan","duongXe/doThi"], ["sub_bayxe","duong_di","duongBo/luoi"], ["sub_bayxe","du_lieu","THONG_SO"],
+  ["sub_tinh","tinh_toan","giaiTuyen/moPhong"], ["sub_tinh","npc_tinh","keHoachKip"], ["sub_tinh","duong_di","nhinThayLua"],
+  ["sub_tinh","du_lieu","THONG_SO"], ["sub_giao","npc_tinh","raViecTheoGiao"], ["sub_giao","sub_bayxe","bayXe"],
+  ["sub_giao","sub_vung","tuChiaMuiChayVung"], ["sub_ve","trien_khai","TK.ve(canh)"], ["sub_ve","npc_tinh","goiCanh"],
+  ["sub_ve","hinh_ve","HinhVe"], ["sub_ve","app_thiet_bi","veThietBi/veKho"], ["sub_ve","app_cuu_nan","veNanNhan/apCuuNan"],
+  ["sub_ve","app_timeline","veDuoi/veBieuDo"], ["sub_ve","app_ban_do_phu","veBanDoCon"], ["sub_pc08","ky_hieu","KyHieu.lay"],
+  ["sub_pc08","sub_vung","ve Vùng/Dải"], ["sub_vung","tinh_toan","moRongVungChay/tinhChayVung"], ["sub_vung","sub_tinh","diem_chan/to_dap"],
+  ["sub_vung","sub_ve","tro than + vành lửa"], ["sub_song","tinh_toan","chayLanThuyen/voiRaXuong"], ["sub_song","duong_di","taoLuoiNuoc"],
+  ["sub_song","app_thiet_bi","lichKipXuong"], ["app_cuu_nan","tinh_toan","viTriTroi/buDong"], ["app_cuu_nan","sub_giao","giaoViecChoXe"],
+  ["app_thiet_bi","sub_giao","giaoViecChoXe"], ["app_ban_do_phu","app_nha_pmtiles","layNhaOpenBuildings"],
+  ["sub_giao","app_thiet_bi_le","người vận hành / mục tiêu"], ["app_thiet_bi_le","state_S","S.viec_giao"],
+  ["app_thiet_bi_le","sub_bayxe","đường bộ và điểm tiếp cận"], ["sub_ve","app_thiet_bi_le","cảnh diễn tập / mũi tên"],
+  ["app_timeline","app_thiet_bi_le","mốc thiết bị và xe"], ["app_cuu_nan","app_thiet_bi_le","cáng, dây, phao, quạt"],
+  ["app_thiet_bi","app_thiet_bi_le","đèn, thiết bị và vị trí xe"], ["sub_pc08","app_thiet_bi","tuyến vòi xe nét liền"],
+  ["trien_khai","hinh_ve","DM/coVien"], ["npc_tinh","duong_di","hình học"], ["npc_tinh","du_lieu","URFU"],
+  // Bug links
+  ["bug1","sub_giao","coChay"], ["bug1","npc_tinh","raViecTheoGiao"],
+  ["bug2","sub_tinh","viec_chay_id"], ["bug2","sub_vung","vung_idx"],
+  ["bug3","sub_giao","damCu"], ["bug3","sub_vung","chay_vung"],
+  ["bug4","npc_tinh","xoaMon/kiemMoCoi"], ["bug4","sub_vung","chay_vung"],
+  ["bug5","sub_bayxe","tu_dong"], ["bug5","sub_vung","S.chay_vung"],
+  ["bug6","sub_pc08","veSoDo"], ["bug6","sub_song","veThuyen"],
+  ["bug7","sub_pc08","veSoDo"], ["bug7","sub_vung","duong_bang"],
+  ["bug8","sub_pc08","veSoDo"], ["bug8","app_thiet_bi","viec_cs"],
+  ["bug9","sub_giao","tuGiaoViec"], ["bug10","sub_ve","tomTatViecBuoc4"], ["bug10","tinh_toan","tKCK"],
+  ["bug11","state_S","dead code"],
+];
+
+const COLORS = { core: "#38bdf8", ui: "#a78bfa", sub: "#2dd4bf", state: "#f59e0b", bug: "#ef4444", fixed: "#22c55e" };
+const BADGE = { core: ["b-core","Lõi tính toán"], ui: ["b-ui","UI / Render"], sub: ["b-sub","Phân hệ app.js"], state: ["b-state","Trạng thái"], bug: ["b-bug","Ghi chú nhẹ"], fixed: ["b-sub","Đã vá 0422p"] };
+
+const mapN = new Map(NODES.map((n, i) => {
+  const a = (i / NODES.length) * Math.PI * 2;
+  const dist = n.group === "state" ? 0 : (n.group === "sub" ? 155 : (n.group === "bug" ? 310 : 245));
+  n.x = Math.cos(a) * dist + (Math.random() - 0.5) * 20;
+  n.y = Math.sin(a) * dist + (Math.random() - 0.5) * 20;
+  n.vx = 0; n.vy = 0;
+  return [n.id, n];
+}));
+
+let filter = "all", query = "", selId = null, running = true;
+let cam = { x: 0, y: 0, z: 1 }, dragNode = null, panStart = null;
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect();
+  cv.width = r.width * devicePixelRatio; cv.height = r.height * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+window.addEventListener("resize", resize); resize();
+
+function visible(n) {
+  if (filter === "mod" && !(n.group === "core" || n.group === "ui" || n.group === "state")) return false;
+  if (filter === "sub" && !(n.group === "sub" || n.group === "state")) return false;
+  if (filter === "bug" && n.group !== "bug") return false;
+  if (query && !(n.label.toLowerCase().includes(query) || n.desc.toLowerCase().includes(query))) return false;
+  return true;
+}
+
+function stepPhysics() {
+  if (!running) return;
+  const vis = NODES.filter(visible);
+  for (let i = 0; i < vis.length; i++) {
+    const a = vis[i];
+    // pull gently toward center
+    a.vx -= a.x * 0.0007; a.vy -= a.y * 0.0007;
+    for (let j = i + 1; j < vis.length; j++) {
+      const b = vis[j];
+      const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy + 25;
+      const d = Math.sqrt(d2), f = 2600 / d2;
+      const fx = (dx / d) * f, fy = (dy / d) * f;
+      a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy;
+    }
+  }
+  EDGES.forEach(([u, v]) => {
+    const a = mapN.get(u), b = mapN.get(v);
+    if (!a || !b || !visible(a) || !visible(b)) return;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const target = (a.group === "bug" || b.group === "bug") ? 110 : 140;
+    const f = (d - target) * 0.008;
+    const fx = (dx / d) * f, fy = (dy / d) * f;
+    a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
+  });
+  vis.forEach(n => {
+    if (n === dragNode) return;
+    n.vx *= 0.86; n.vy *= 0.86;
+    n.x += n.vx; n.y += n.vy;
+  });
+}
+
+function draw() {
+  stepPhysics();
+  const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2 + cam.x, h / 2 + cam.y);
+  ctx.scale(cam.z, cam.z);
+
+  const adj = new Set();
+  if (selId) {
+    adj.add(selId);
+    EDGES.forEach(([u, v]) => { if (u === selId) adj.add(v); if (v === selId) adj.add(u); });
+  }
+
+  // Edges
+  EDGES.forEach(([u, v, lbl]) => {
+    const a = mapN.get(u), b = mapN.get(v);
+    if (!a || !b || !visible(a) || !visible(b)) return;
+    const hi = selId && (u === selId || v === selId);
+    const isBug = a.group === "bug" || b.group === "bug";
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = hi ? (isBug ? "#f87171" : "#38bdf8") : (selId ? "rgba(148,163,184,0.08)" : (isBug ? "rgba(239,68,68,0.35)" : "rgba(148,163,184,0.24)"));
+    ctx.lineWidth = hi ? 2.2 : 1.1;
+    ctx.stroke();
+    if (hi && lbl) {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      ctx.font = "10px system-ui"; ctx.fillStyle = "#e2e8f0"; ctx.textAlign = "center";
+      ctx.fillText(lbl, mx, my - 4);
+    }
+  });
+
+  // Nodes
+  const t = performance.now() / 500;
+  NODES.forEach(n => {
+    if (!visible(n)) return;
+    const dim = selId && !adj.has(n.id);
+    const col = COLORS[n.group];
+    if (n.group === "bug" && !dim) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3 + Math.sin(t * 2) * 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(239,68,68,0.22)"; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+    ctx.fillStyle = dim ? "rgba(51,65,85,0.35)" : col;
+    ctx.fill();
+    ctx.lineWidth = n.id === selId ? 3 : 1.5;
+    ctx.strokeStyle = n.id === selId ? "#fff" : "#0f172a";
+    ctx.stroke();
+
+    ctx.font = (n.id === selId ? "bold 12px " : "11px ") + "system-ui";
+    ctx.textAlign = "center";
+    ctx.fillStyle = dim ? "rgba(148,163,184,0.25)" : "#f8fafc";
+    ctx.fillText(n.label, n.x, n.y + n.r + 13);
+  });
+
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+
+function toWorld(sx, sy) {
+  const w = cv.width / devicePixelRatio, h = cv.height / devicePixelRatio;
+  return [(sx - w / 2 - cam.x) / cam.z, (sy - h / 2 - cam.y) / cam.z];
+}
+function hit(sx, sy) {
+  const [wx, wy] = toWorld(sx, sy);
+  for (let i = NODES.length - 1; i >= 0; i--) {
+    const n = NODES[i];
+    if (!visible(n)) continue;
+    if (Math.hypot(n.x - wx, n.y - wy) <= n.r + 4) return n;
+  }
+  return null;
+}
+
+cv.addEventListener("mousedown", e => {
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const h = hit(sx, sy);
+  if (h) { dragNode = h; selectNode(h.id); }
+  else { panStart = { sx, sy, cx: cam.x, cy: cam.y }; }
+});
+window.addEventListener("mousemove", e => {
+  const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  if (dragNode) { const [wx, wy] = toWorld(sx, sy); dragNode.x = wx; dragNode.y = wy; dragNode.vx = 0; dragNode.vy = 0; }
+  else if (panStart) { cam.x = panStart.cx + (sx - panStart.sx); cam.y = panStart.cy + (sy - panStart.sy); }
+});
+window.addEventListener("mouseup", () => { dragNode = null; panStart = null; });
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const k = e.deltaY < 0 ? 1.12 : 0.89;
+  cam.z = Math.max(0.35, Math.min(2.6, cam.z * k));
+}, { passive: false });
+
+function selectNode(id) {
+  selId = id;
+  renderDetail();
+}
+
+function renderDetail() {
+  const el = document.getElementById("detail");
+  if (!selId) {
+    const bugs = NODES.filter(n => n.group === "bug");
+    el.innerHTML = `<h2>Tổng quan soi logic</h2>
+      <p style="color:#94a3b8">Bấm vào bất kỳ nút nào trên mạng nhện để soi liên kết gọi hàm, trạng thái <code>S.*</code> và lỗi liên quan.</p>
+      <h3>🔴 11 điểm nghi vấn logic (${bugs.length})</h3>
+      <ul class="list">${bugs.map(b => `<li class="bug-item" data-id="${b.id}"><b>${b.label}</b><small>${b.desc}</small></li>`).join("")}</ul>`;
+    return;
+  }
+  const n = mapN.get(selId);
+  const [bCls, bTxt] = BADGE[n.group];
+  const out = EDGES.filter(([u]) => u === selId).map(([, v, l]) => ({ n: mapN.get(v), l }));
+  const inc = EDGES.filter(([, v]) => v === selId).map(([u, , l]) => ({ n: mapN.get(u), l }));
+  el.innerHTML = `<h2>${n.label}</h2>
+    <div style="margin-bottom:8px"><span class="badge ${bCls}">${bTxt}</span>${n.lines ? `<span class="badge" style="background:#334155">${n.lines.toLocaleString()} dòng</span>` : ""}</div>
+    <p>${n.desc}</p>
+    ${out.length ? `<h3>Gọi / Liên kết tới (${out.length})</h3><ul class="list">${out.map(x => `<li class="${x.n.group === "bug" ? "bug-item" : ""}" data-id="${x.n.id}"><b>→ ${x.n.label}</b><small>${x.l || ""}</small></li>`).join("")}</ul>` : ""}
+    ${inc.length ? `<h3>Được gọi / Ảnh hưởng bởi (${inc.length})</h3><ul class="list">${inc.map(x => `<li class="${x.n.group === "bug" ? "bug-item" : ""}" data-id="${x.n.id}"><b>← ${x.n.label}</b><small>${x.l || ""}</small></li>`).join("")}</ul>` : ""}
+    <p style="margin-top:12px"><button class="chip" id="btn-back">← Xem danh sách 11 lỗi logic</button></p>`;
+}
+
+document.getElementById("detail").addEventListener("click", e => {
+  const li = e.target.closest("[data-id]");
+  if (li) { selectNode(li.dataset.id); return; }
+  if (e.target.id === "btn-back") selectNode(null);
+});
+document.getElementById("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); });
+document.getElementById("filters").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  filter = b.dataset.f;
+  document.querySelectorAll("#filters .chip").forEach(c => c.classList.toggle("on", c === b));
+});
+document.getElementById("btn-fit").onclick = () => { cam = { x: 0, y: 0, z: 0.95 }; };
+document.getElementById("btn-sim").onclick = e => { running = !running; e.target.textContent = running ? "⏸ Dừng rung" : "▶ Chạy vật lý"; };
+document.getElementById("btn-reset").onclick = () => {
+  NODES.forEach((n, i) => {
+    const a = (i / NODES.length) * Math.PI * 2;
+    const dist = n.group === "state" ? 0 : (n.group === "sub" ? 155 : (n.group === "bug" ? 310 : 245));
+    n.x = Math.cos(a) * dist; n.y = Math.sin(a) * dist; n.vx = 0; n.vy = 0;
+  });
+  cam = { x: 0, y: 0, z: 0.95 }; running = true;
+};
+
+renderDetail();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

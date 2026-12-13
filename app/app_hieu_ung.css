@@ -1,0 +1,183 @@
+/* 0427f: Hệ thống chuyển động giao diện (tinh tế, nhẹ nhàng, GPU-only transform + opacity) */
+:root {
+  --hu-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --hu-dur-modal: 170ms;
+  --hu-dur-panel: 160ms;
+  --hu-dur-menu: 130ms;
+}
+
+/* === 1. Keyframes nhẹ nhàng (biên độ 4–8px, scale 0.98 -> 1) === */
+@keyframes hu-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hu-modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hu-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hu-the-in {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes hu-coach-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes hu-nhac-in {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes hu-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hu-hoi-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes hu-ripple-lan {
+  from { opacity: 0.18; transform: scale(0); }
+  to { opacity: 0; transform: scale(2.2); }
+}
+
+/* === 2. Lớp phủ mờ & Hộp thoại (Modals) === */
+#cd-modal:not([hidden]),
+#hd-modal:not([hidden]),
+#ai-modal:not([hidden]),
+#pc08-modal:not([hidden]),
+#man-mo-dau:not([hidden]),
+#cd-pdf-modal:not([hidden]) {
+  animation: hu-fade-in 150ms ease-out both;
+}
+
+#cd-modal:not([hidden]) .cd-hop,
+#hd-modal:not([hidden]) .hd-hop,
+#ai-modal:not([hidden]) .ai-hop,
+#pc08-modal:not([hidden]) .pc08-hop,
+#man-mo-dau:not([hidden]) .mmd-hop,
+#cd-pdf-modal:not([hidden]) .cd-pdf-hop,
+.hd-ob-hop {
+  animation: hu-modal-in var(--hu-dur-modal) var(--hu-ease) both;
+}
+
+/* === 3. Panel trái, thẻ chi tiết phải, thanh gợi ý, thông báo & thẻ giải thích === */
+#ben {
+  transition: transform var(--hu-dur-panel) var(--hu-ease), opacity 145ms ease;
+}
+
+#the {
+  transition: transform var(--hu-dur-panel) var(--hu-ease), opacity 145ms ease, bottom var(--hu-dur-panel) var(--hu-ease) !important;
+}
+
+#the.hu-the-vao:not([hidden]) {
+  animation: hu-the-in var(--hu-dur-panel) var(--hu-ease) both;
+}
+
+#hd-coach:not([hidden]) {
+  animation: hu-coach-in var(--hu-dur-panel) var(--hu-ease) both;
+}
+
+#nhac:not(:empty) {
+  animation: hu-nhac-in var(--hu-dur-panel) var(--hu-ease) both;
+}
+
+#bao-da-luu:not([hidden]),
+#bao-luu-file:not([hidden]),
+.bao-luu-file:not([hidden]) {
+  animation: hu-toast-in var(--hu-dur-panel) var(--hu-ease) both;
+}
+
+.cd-hoi-the:not([hidden]) {
+  animation: hu-hoi-in 150ms var(--hu-ease) both;
+}
+
+/* === 4. Menu xổ pop-in gọn (130ms) === */
+#menu-tep:not([hidden]),
+#menu-xuat-chung:not([hidden]),
+#menu:not([hidden]),
+#bay:not([hidden]),
+#hoi:not([hidden]),
+#menu-che-do-chay:not([hidden]) {
+  transform-origin: top center;
+  animation: hu-menu-in var(--hu-dur-menu) var(--hu-ease) both;
+}
+
+/* === 5. Micro-interactions tinh tế (đàn hồi nhẹ, ripple mờ, không nhấp nháy) === */
+.chinh,
+#nut-bat-dau,
+#nut-xuat-chung,
+#buoc button,
+.o-mon,
+.cd-nut.pri,
+.hd-ob-ok {
+  position: relative;
+  overflow: hidden;
+  transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease, box-shadow 150ms ease;
+}
+
+.chinh:active,
+#nut-bat-dau:active,
+#nut-xuat-chung:active,
+#buoc button:active,
+.o-mon:active,
+.cd-nut.pri:active,
+.hd-ob-ok:active,
+#cot button:active,
+#lop button:active,
+#menu-cc button:active {
+  transform: scale(0.98);
+}
+
+#nut-bat-dau:hover,
+.cd-nut.pri:hover,
+.hd-ob-ok:hover {
+  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.22);
+}
+
+body.dang-giao-viec #o-giao-ct {
+  box-shadow: 0 6px 20px rgba(4, 120, 87, 0.16), 0 0 0 1px rgba(4, 120, 87, 0.28);
+  transition: box-shadow 160ms ease;
+}
+
+.hu-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.18;
+  pointer-events: none;
+  transform: scale(0);
+  animation: hu-ripple-lan 420ms var(--hu-ease) forwards;
+}
+
+/* === 6. Tôn trọng giảm chuyển động & tự tắt khi đang xuất video === */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .hu-ripple { display: none !important; }
+}
+
+body.dang-xuat-video *,
+body.dang-xuat-video *::before,
+body.dang-xuat-video *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+body.dang-xuat-video .hu-ripple {
+  display: none !important;
+}
